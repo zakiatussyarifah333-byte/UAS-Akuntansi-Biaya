@@ -1,5 +1,7 @@
 <?php
 $pageTitle = $pageTitle ?? 'Dashboard';
+$pageDesc = $pageDesc ?? '';
+$breadcrumbs = $breadcrumbs ?? [['label' => 'Dashboard', 'url' => page_url('dashboard')]];
 $user = current_user();
 $flash = get_flash();
 ?>
@@ -23,7 +25,7 @@ $flash = get_flash();
   <header class="topbar">
     <div class="topbar-left">
       <button type="button" class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
-      <h1 class="page-heading"><?= e($pageTitle) ?></h1>
+      <div style="font-size:13px;font-weight:600;color:var(--gold-700);"><?= e(APP_NAME) ?> — <?= e($pageTitle) ?></div>
     </div>
     <div class="topbar-right">
       <span class="badge badge-gold">Metode HPP: <?= e(get_setting(db(), 'metode_hpp', 'FIFO')) ?></span>
@@ -40,6 +42,23 @@ $flash = get_flash();
     </div>
   </header>
   <main class="content-area">
+    <div class="page-intro">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <?php foreach ($breadcrumbs as $i => $bc): ?>
+          <?php if ($i > 0): ?><span class="sep">/</span><?php endif; ?>
+          <?php if (!empty($bc['url']) && $i < count($breadcrumbs) - 1): ?>
+            <a href="<?= e($bc['url']) ?>"><?= e($bc['label']) ?></a>
+          <?php else: ?>
+            <span><?= e($bc['label']) ?></span>
+          <?php endif; ?>
+        <?php endforeach; ?>
+      </nav>
+      <h1 class="page-intro-title"><?= e($pageTitle) ?></h1>
+      <?php if ($pageDesc !== ''): ?>
+        <p class="page-intro-desc"><?= e($pageDesc) ?></p>
+      <?php endif; ?>
+    </div>
+
     <?php if ($flash): ?>
       <div class="alert alert-<?= $flash['type'] === 'error' ? 'error' : ($flash['type'] === 'warning' ? 'warning' : 'success') ?>">
         <?= e($flash['message']) ?>

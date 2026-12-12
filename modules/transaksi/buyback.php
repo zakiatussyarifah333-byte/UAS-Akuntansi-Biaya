@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Transaksi Buyback (Penjualan Kembali Pelanggan)';
+$pageTitle = 'Transaksi Buyback';
+$pageDesc = 'Catat pembelian kembali emas dari pelanggan dengan potongan uji kadar, penambahan stok, dan jurnal otomatis.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Transaksi'], ['label' => 'Transaksi Buyback']];
 $pdo = db();
 $batasApproval = (float)get_setting($pdo, 'batas_approval', '25000000');
 
@@ -62,10 +64,46 @@ $riwayat = $pdo->query("
 
 require __DIR__ . '/../../includes/header.php';
 ?>
-<?php if (is_admin()): ?>
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Form Buyback (Pembelian Kembali Emas dari Pelanggan)</h2></div>
-  <div class="card-body">
+  <div class="card-header">
+    <h2 class="card-title">Riwayat Transaksi Buyback</h2>
+    <?php if (is_admin()): ?>
+      <button type="button" class="btn btn-gold" onclick="openModal('modalTambahBuyback')">+ Tambah Buyback</button>
+    <?php endif; ?>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>No. Buyback</th><th>Tanggal</th><th>Pelanggan</th><th>Barang</th><th class="text-right">Berat</th><th class="text-right">Total Bayar</th><th>Status</th><th class="text-center">Detail</th></tr></thead>
+        <tbody>
+          <?php if (empty($riwayat)): ?>
+            <tr><td colspan="8" class="text-center">Belum ada transaksi buyback.</td></tr>
+          <?php else: foreach ($riwayat as $r): ?>
+            <tr>
+              <td class="font-mono"><strong><?= e($r['no_buyback']) ?></strong></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td><?= e($r['nama_pelanggan']) ?></td>
+              <td><?= e($r['kode_barang'] . ' - ' . $r['nama_barang']) ?> (<?= (int)$r['qty'] ?>)</td>
+              <td class="text-right"><?= gram($r['qty'] * $r['berat_gram']) ?></td>
+              <td class="text-right"><strong><?= rupiah($r['total_bayar']) ?></strong></td>
+              <td><?= badge_approval($r['status_approval']) ?></td>
+              <td class="text-center"><a href="<?= e(page_url('transaksi/detail', ['tipe' => 'buyback', 'id' => $r['id']])) ?>" class="btn btn-outline btn-sm">Detail</a></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahBuyback">
+  <div class="modal-box" style="max-width:760px;">
+    <div class="modal-header">
+      <h3 class="card-title">Form Buyback (Penjualan Kembali Emas)</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahBuyback')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -124,40 +162,15 @@ require __DIR__ . '/../../includes/header.php';
         <div style="text-align:right;">
           <div style="font-size:12px;color:var(--ink-muted);">Total Bayar Buyback</div>
           <div id="lblTotalBB" style="font-size:20px;font-weight:700;color:var(--gold-700);margin-bottom:8px;">Rp 0</div>
+          <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahBuyback')">Batal</button>
           <button type="submit" class="btn btn-gold">Simpan Buyback</button>
         </div>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header"><h2 class="card-title">Riwayat Transaksi Buyback</h2></div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>No. Buyback</th><th>Tanggal</th><th>Pelanggan</th><th>Barang</th><th class="text-right">Berat</th><th class="text-right">Total Bayar</th><th>Status</th><th class="text-center">Detail</th></tr></thead>
-        <tbody>
-          <?php if (empty($riwayat)): ?>
-            <tr><td colspan="8" class="text-center">Belum ada transaksi buyback.</td></tr>
-          <?php else: foreach ($riwayat as $r): ?>
-            <tr>
-              <td class="font-mono"><strong><?= e($r['no_buyback']) ?></strong></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td><?= e($r['nama_pelanggan']) ?></td>
-              <td><?= e($r['kode_barang'] . ' - ' . $r['nama_barang']) ?> (<?= (int)$r['qty'] ?>)</td>
-              <td class="text-right"><?= gram($r['qty'] * $r['berat_gram']) ?></td>
-              <td class="text-right"><strong><?= rupiah($r['total_bayar']) ?></strong></td>
-              <td><?= badge_approval($r['status_approval']) ?></td>
-              <td class="text-center"><a href="<?= e(page_url('transaksi/detail', ['tipe' => 'buyback', 'id' => $r['id']])) ?>" class="btn btn-outline btn-sm">Detail</a></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 
 <script>
 function onPilihBB() {

@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Dashboard Eksekutif';
+$pageTitle = 'Dashboard';
+$pageDesc = 'Ringkasan informasi keuangan, grafik penjualan & pengeluaran, kondisi stok emas, dan transaksi terbaru TOKO EMAS KIA.';
+$breadcrumbs = [['label' => 'Dashboard']];
 $pdo = db();
 
 $bulanIni = (int)date('n');

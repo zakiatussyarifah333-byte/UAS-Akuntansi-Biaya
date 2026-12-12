@@ -4,6 +4,8 @@ $pdo = db();
 $tipe = $_GET['tipe'] ?? 'penjualan';
 $id = (int)($_GET['id'] ?? 0);
 $pageTitle = 'Detail Transaksi';
+$pageDesc = 'Rincian item transaksi dan entri jurnal akuntansi otomatis yang dihasilkan.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Transaksi'], ['label' => 'Detail Transaksi']];
 
 $header = null;
 $details = [];

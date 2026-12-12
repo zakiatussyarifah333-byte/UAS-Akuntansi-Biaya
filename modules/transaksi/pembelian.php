@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Transaksi Pembelian Emas dari Supplier';
+$pageTitle = 'Transaksi Pembelian';
+$pageDesc = 'Catat pengadaan stok emas dari supplier beserta pencatatan layer persediaan dan jurnal otomatis.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Transaksi'], ['label' => 'Transaksi Pembelian']];
 $pdo = db();
 $batasApproval = (float)get_setting($pdo, 'batas_approval', '25000000');
 
@@ -94,13 +96,46 @@ $riwayat = $pdo->query("
 require __DIR__ . '/../../includes/header.php';
 ?>
 
-<?php if (is_admin()): ?>
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Form Pembelian Emas dari Supplier</h2>
-    <span class="badge badge-gold">Auto-Approval &lt; <?= rupiah($batasApproval) ?></span>
+    <h2 class="card-title">Riwayat Pembelian Supplier</h2>
+    <?php if (is_admin()): ?>
+      <button type="button" class="btn btn-gold" onclick="openModal('modalTambahPembelian')">+ Tambah Pembelian</button>
+    <?php endif; ?>
   </div>
-  <div class="card-body">
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>No. Pembelian</th><th>Tanggal</th><th>Supplier</th><th>Faktur Supp</th><th>Metode</th><th class="text-right">Total</th><th>Status</th><th class="text-center">Aksi</th></tr></thead>
+        <tbody>
+          <?php if (empty($riwayat)): ?>
+            <tr><td colspan="8" class="text-center">Belum ada transaksi pembelian.</td></tr>
+          <?php else: foreach ($riwayat as $r): ?>
+            <tr>
+              <td class="font-mono"><strong><?= e($r['no_pembelian']) ?></strong></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td><?= e($r['nama_supplier']) ?></td>
+              <td><?= e($r['no_faktur_supplier'] ?: '-') ?></td>
+              <td><span class="badge badge-info"><?= e($r['metode_pembayaran']) ?></span></td>
+              <td class="text-right"><strong><?= rupiah($r['total_pembelian']) ?></strong></td>
+              <td><?= badge_approval($r['status_approval']) ?></td>
+              <td class="text-center"><a href="<?= e(page_url('transaksi/detail', ['tipe' => 'pembelian', 'id' => $r['id']])) ?>" class="btn btn-outline btn-sm">Detail</a></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahPembelian">
+  <div class="modal-box" style="max-width:860px;">
+    <div class="modal-header">
+      <h3 class="card-title">Form Pembelian Emas dari Supplier</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahPembelian')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -173,40 +208,15 @@ require __DIR__ . '/../../includes/header.php';
         <div style="text-align:right;">
           <div style="font-size:12px;color:var(--ink-muted);">Total Pembelian</div>
           <div id="lblTotalBeli" style="font-size:20px;font-weight:700;color:var(--gold-700);margin-bottom:8px;">Rp 0</div>
+          <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahPembelian')">Batal</button>
           <button type="submit" class="btn btn-gold">Simpan Pembelian</button>
         </div>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header"><h2 class="card-title">Riwayat Pembelian Supplier</h2></div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>No. Pembelian</th><th>Tanggal</th><th>Supplier</th><th>Faktur Supp</th><th>Metode</th><th class="text-right">Total</th><th>Status</th><th class="text-center">Aksi</th></tr></thead>
-        <tbody>
-          <?php if (empty($riwayat)): ?>
-            <tr><td colspan="8" class="text-center">Belum ada transaksi pembelian.</td></tr>
-          <?php else: foreach ($riwayat as $r): ?>
-            <tr>
-              <td class="font-mono"><strong><?= e($r['no_pembelian']) ?></strong></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td><?= e($r['nama_supplier']) ?></td>
-              <td><?= e($r['no_faktur_supplier'] ?: '-') ?></td>
-              <td><span class="badge badge-info"><?= e($r['metode_pembayaran']) ?></span></td>
-              <td class="text-right"><strong><?= rupiah($r['total_pembelian']) ?></strong></td>
-              <td><?= badge_approval($r['status_approval']) ?></td>
-              <td class="text-center"><a href="<?= e(page_url('transaksi/detail', ['tipe' => 'pembelian', 'id' => $r['id']])) ?>" class="btn btn-outline btn-sm">Detail</a></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 
 <script>
 const rowBeliTpl = document.querySelector('#tbodyBeli .beli-row')?.outerHTML || '';

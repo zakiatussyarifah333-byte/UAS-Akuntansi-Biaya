@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Akuntansi Biaya - Biaya Overhead Lainnya';
+$pageTitle = 'Biaya Overhead Lainnya';
+$pageDesc = 'Catat biaya listrik, air, penyusutan peralatan, pemeliharaan, sewa, keamanan, dan overhead lainnya.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Akuntansi Biaya'], ['label' => 'Biaya Overhead Lainnya']];
 $pdo = db();
 
 $kategoriMap = [
@@ -77,10 +79,49 @@ $totalSemua = array_sum(array_column($rows, 'jumlah'));
 
 require __DIR__ . '/../../includes/header.php';
 ?>
-<?php if (is_admin()): ?>
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Catat Biaya Overhead Lainnya Toko Emas</h2></div>
-  <div class="card-body">
+  <div class="card-header">
+    <h2 class="card-title">Daftar Biaya Overhead Lainnya</h2>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="badge badge-gold">Total: <?= rupiah($totalSemua) ?></span>
+      <?php if (is_admin()): ?>
+        <button type="button" class="btn btn-gold" onclick="openModal('modalTambahOVH')">+ Catat Biaya Overhead</button>
+      <?php endif; ?>
+    </div>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Kode</th><th>Tanggal</th><th>Kategori Overhead</th><th>Klasifikasi</th><th>Metode</th><th>Keterangan</th><th class="text-right">Jumlah</th></tr></thead>
+        <tbody>
+          <?php if (empty($rows)): ?>
+            <tr><td colspan="7" class="text-center">Belum ada data biaya overhead.</td></tr>
+          <?php else: foreach ($rows as $r): ?>
+            <tr>
+              <td class="font-mono"><?= e($r['kode_biaya']) ?></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td><strong><?= e($r['kategori_overhead']) ?></strong></td>
+              <td><span class="badge badge-neutral"><?= e($r['nama_klasifikasi'] ?: '-') ?></span></td>
+              <td><?= e($r['metode_pembayaran']) ?></td>
+              <td><?= e($r['keterangan']) ?></td>
+              <td class="text-right"><strong><?= rupiah($r['jumlah']) ?></strong></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+        <tfoot><tr><th colspan="6" class="text-right">Total Biaya Overhead Lainnya</th><th class="text-right"><?= rupiah($totalSemua) ?></th></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahOVH">
+  <div class="modal-box" style="max-width:740px;">
+    <div class="modal-header">
+      <h3 class="card-title">Catat Biaya Overhead Lainnya Toko Emas</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahOVH')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -124,42 +165,14 @@ require __DIR__ . '/../../includes/header.php';
         </div>
       </div>
       <div style="text-align:right;">
+        <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahOVH')">Batal</button>
         <button type="submit" class="btn btn-gold">Simpan Biaya Overhead &amp; Jurnal</button>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header">
-    <h2 class="card-title">Daftar Biaya Overhead Lainnya</h2>
-    <span class="badge badge-gold">Total: <?= rupiah($totalSemua) ?></span>
-  </div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>Kode</th><th>Tanggal</th><th>Kategori Overhead</th><th>Klasifikasi</th><th>Metode</th><th>Keterangan</th><th class="text-right">Jumlah</th></tr></thead>
-        <tbody>
-          <?php if (empty($rows)): ?>
-            <tr><td colspan="7" class="text-center">Belum ada data biaya overhead.</td></tr>
-          <?php else: foreach ($rows as $r): ?>
-            <tr>
-              <td class="font-mono"><?= e($r['kode_biaya']) ?></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td><strong><?= e($r['kategori_overhead']) ?></strong></td>
-              <td><span class="badge badge-neutral"><?= e($r['nama_klasifikasi'] ?: '-') ?></span></td>
-              <td><?= e($r['metode_pembayaran']) ?></td>
-              <td><?= e($r['keterangan']) ?></td>
-              <td class="text-right"><strong><?= rupiah($r['jumlah']) ?></strong></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-        <tfoot><tr><th colspan="6" class="text-right">Total Biaya Overhead Lainnya</th><th class="text-right"><?= rupiah($totalSemua) ?></th></tr></tfoot>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 <script>
 function onPilihOvh() {
   const kat = document.getElementById('ovhKat').value;

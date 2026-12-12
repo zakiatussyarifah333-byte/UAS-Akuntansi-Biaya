@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Manajemen Persediaan Emas';
+$pageTitle = 'Stok Barang Emas';
+$pageDesc = 'Pantau ketersediaan stok per jenis emas, kadar, berat gram, nilai buku, dan peringatan stok minimum.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Persediaan'], ['label' => 'Stok Barang']];
 $pdo = db();
 
 // Stok per Jenis / Kategori Emas

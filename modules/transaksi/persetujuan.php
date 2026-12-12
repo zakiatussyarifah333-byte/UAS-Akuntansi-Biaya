@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Pusat Persetujuan Transaksi (Otorisasi Pemilik)';
+$pageTitle = 'Persetujuan Pemilik';
+$pageDesc = 'Otorisasi Pemilik untuk transaksi bernilai besar, retur, dan penyesuaian stok sebelum diposting ke persediaan dan jurnal.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Transaksi'], ['label' => 'Persetujuan Pemilik']];
 $pdo = db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

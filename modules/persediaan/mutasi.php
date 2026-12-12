@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Riwayat Mutasi Barang Emas';
+$pageTitle = 'Riwayat Mutasi Barang';
+$pageDesc = 'Histori seluruh pergerakan stok emas masuk dan keluar berdasarkan tanggal dan jenis mutasi.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Persediaan'], ['label' => 'Riwayat Mutasi']];
 $pdo = db();
 
 $jenis = $_GET['jenis'] ?? '';

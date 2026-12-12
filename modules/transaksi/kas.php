@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Pembayaran & Penerimaan Kas';
+$pageTitle = 'Penerimaan dan Pengeluaran Kas';
+$pageDesc = 'Catat arus kas masuk dan kas keluar non-penjualan seperti pelunasan utang supplier, setoran modal, atau transaksi kas lainnya.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Transaksi'], ['label' => 'Penerimaan & Pengeluaran Kas']];
 $pdo = db();
 $batasApproval = (float)get_setting($pdo, 'batas_approval', '25000000');
 
@@ -57,10 +59,46 @@ $riwayat = $pdo->query("
 
 require __DIR__ . '/../../includes/header.php';
 ?>
-<?php if (is_admin()): ?>
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Form Penerimaan &amp; Pengeluaran Kas / Bank</h2></div>
-  <div class="card-body">
+  <div class="card-header">
+    <h2 class="card-title">Riwayat Pembayaran &amp; Penerimaan Kas</h2>
+    <?php if (is_admin()): ?>
+      <button type="button" class="btn btn-gold" onclick="openModal('modalTambahKas')">+ Tambah Transaksi Kas</button>
+    <?php endif; ?>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>No. Transaksi</th><th>Tanggal</th><th>Jenis</th><th>Akun Kas/Bank</th><th>Akun Lawan</th><th>Keterangan</th><th class="text-right">Jumlah</th><th>Status</th></tr></thead>
+        <tbody>
+          <?php if (empty($riwayat)): ?>
+            <tr><td colspan="8" class="text-center">Belum ada transaksi kas umum.</td></tr>
+          <?php else: foreach ($riwayat as $r): ?>
+            <tr>
+              <td class="font-mono"><strong><?= e($r['no_transaksi']) ?></strong></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td><span class="badge <?= $r['jenis'] === 'penerimaan' ? 'badge-success' : 'badge-warning' ?>"><?= e(ucfirst($r['jenis'])) ?></span></td>
+              <td><?= e($r['nama_kas']) ?></td>
+              <td><?= e($r['kode_lawan'] . ' - ' . $r['nama_lawan']) ?></td>
+              <td><?= e($r['keterangan']) ?></td>
+              <td class="text-right"><strong><?= rupiah($r['jumlah']) ?></strong></td>
+              <td><?= badge_approval($r['status_approval']) ?></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahKas">
+  <div class="modal-box" style="max-width:740px;">
+    <div class="modal-header">
+      <h3 class="card-title">Form Penerimaan &amp; Pengeluaran Kas / Bank</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahKas')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -110,37 +148,14 @@ require __DIR__ . '/../../includes/header.php';
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <label style="font-size:13px;"><input type="checkbox" name="ajukan_approval" value="1"> Ajukan persetujuan Pemilik</label>
-        <button type="submit" class="btn btn-gold">Simpan &amp; Posting Jurnal Kas</button>
+        <div>
+          <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahKas')">Batal</button>
+          <button type="submit" class="btn btn-gold">Simpan &amp; Posting Jurnal Kas</button>
+        </div>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header"><h2 class="card-title">Riwayat Pembayaran &amp; Penerimaan Kas</h2></div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>No. Transaksi</th><th>Tanggal</th><th>Jenis</th><th>Akun Kas/Bank</th><th>Akun Lawan</th><th>Keterangan</th><th class="text-right">Jumlah</th><th>Status</th></tr></thead>
-        <tbody>
-          <?php if (empty($riwayat)): ?>
-            <tr><td colspan="8" class="text-center">Belum ada transaksi kas umum.</td></tr>
-          <?php else: foreach ($riwayat as $r): ?>
-            <tr>
-              <td class="font-mono"><strong><?= e($r['no_transaksi']) ?></strong></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td><span class="badge <?= $r['jenis'] === 'penerimaan' ? 'badge-success' : 'badge-warning' ?>"><?= e(ucfirst($r['jenis'])) ?></span></td>
-              <td><?= e($r['nama_kas']) ?></td>
-              <td><?= e($r['kode_lawan'] . ' - ' . $r['nama_lawan']) ?></td>
-              <td><?= e($r['keterangan']) ?></td>
-              <td class="text-right"><strong><?= rupiah($r['jumlah']) ?></strong></td>
-              <td><?= badge_approval($r['status_approval']) ?></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

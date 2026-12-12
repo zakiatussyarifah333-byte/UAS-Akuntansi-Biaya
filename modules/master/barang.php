@@ -1,6 +1,8 @@
 <?php
 require_admin();
-$pageTitle = 'Master Data Barang Emas';
+$pageTitle = 'Data Barang Emas';
+$pageDesc = 'Kelola katalog produk perhiasan dan logam mulia beserta kadar, berat gram, harga, dan stok minimum.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Master Data'], ['label' => 'Data Barang Emas']];
 $pdo = db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -111,6 +113,12 @@ if (!empty($_GET['edit'])) {
     $es->execute([(int)$_GET['edit']]);
     $editItem = $es->fetch();
 }
+$detailItem = null;
+if (!empty($_GET['detail'])) {
+    $ds = $pdo->prepare("SELECT b.*, k.nama_kategori FROM barang_emas b JOIN kategori_emas k ON k.id = b.kategori_id WHERE b.id = ?");
+    $ds->execute([(int)$_GET['detail']]);
+    $detailItem = $ds->fetch();
+}
 $nextKode = generate_kode_master($pdo, 'barang_emas', 'kode_barang', 'EM');
 
 require __DIR__ . '/../../includes/header.php';
@@ -192,6 +200,7 @@ require __DIR__ . '/../../includes/header.php';
                 </span>
               </td>
               <td class="text-center">
+                <a href="<?= e(page_url('master/barang', ['detail' => $row['id']])) ?>" class="btn btn-neutral btn-sm">Detail</a>
                 <a href="<?= e(page_url('master/barang', ['edit' => $row['id']])) ?>" class="btn btn-outline btn-sm">Edit</a>
                 <form method="post" style="display:inline;" onsubmit="return confirm('Hapus barang emas ini?')">
                   <?= csrf_field() ?>
@@ -365,6 +374,35 @@ require __DIR__ . '/../../includes/header.php';
           <button type="submit" class="btn btn-gold">Simpan Perubahan</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
+
+<?php if ($detailItem): ?>
+<div class="modal-backdrop open" id="modalDetailBarang">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="card-title">Detail Barang Emas: <?= e($detailItem['kode_barang']) ?></h3>
+      <a href="<?= e(page_url('master/barang')) ?>" class="btn btn-neutral btn-sm">✕</a>
+    </div>
+    <div class="modal-body">
+      <table class="table">
+        <tr><th>Kode Barang</th><td class="font-mono"><?= e($detailItem['kode_barang']) ?></td></tr>
+        <tr><th>Nama Barang</th><td><strong><?= e($detailItem['nama_barang']) ?></strong></td></tr>
+        <tr><th>Kategori Emas</th><td><?= e($detailItem['nama_kategori']) ?></td></tr>
+        <tr><th>Berat Emas</th><td><?= gram($detailItem['berat_gram']) ?></td></tr>
+        <tr><th>Kadar Emas</th><td><span class="badge badge-gold"><?= e($detailItem['kadar']) ?></span></td></tr>
+        <tr><th>Harga Beli / Gram</th><td><?= rupiah($detailItem['harga_beli_per_gram']) ?></td></tr>
+        <tr><th>Harga Jual / Gram</th><td><?= rupiah($detailItem['harga_jual_per_gram']) ?></td></tr>
+        <tr><th>Ongkos Pembuatan</th><td><?= rupiah($detailItem['ongkos_pembuatan']) ?></td></tr>
+        <tr><th>Stok Tersedia</th><td><strong><?= (int)$detailItem['stok'] ?> unit</strong> (Minimum: <?= (int)$detailItem['stok_minimum'] ?> unit)</td></tr>
+        <tr><th>Status Barang</th><td><?= e(ucfirst($detailItem['status_barang'])) ?></td></tr>
+      </table>
+      <div style="text-align:right;margin-top:14px;">
+        <a href="<?= e(page_url('persediaan/kartu', ['barang_id' => $detailItem['id']])) ?>" class="btn btn-outline btn-sm">Lihat Kartu Persediaan</a>
+        <a href="<?= e(page_url('master/barang')) ?>" class="btn btn-gold btn-sm">Tutup</a>
+      </div>
     </div>
   </div>
 </div>

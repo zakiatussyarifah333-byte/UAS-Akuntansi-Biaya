@@ -5,6 +5,11 @@ function toggleSidebar() {
   if (sb) sb.classList.toggle('open');
 }
 
+function toggleNavGroup(btn) {
+  const grp = btn.closest('.nav-group');
+  if (grp) grp.classList.toggle('open');
+}
+
 function openModal(id) {
   const el = document.getElementById(id);
   if (el) el.classList.add('open');

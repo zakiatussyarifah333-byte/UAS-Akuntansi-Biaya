@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Kartu Persediaan Barang Emas';
+$pageTitle = 'Kartu Persediaan';
+$pageDesc = 'Pelacakan detail masuk, keluar, dan saldo akhir kuantitas, berat gram, serta nilai buku per produk emas.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Persediaan'], ['label' => 'Kartu Persediaan']];
 $pdo = db();
 
 $barangList = $pdo->query("SELECT * FROM barang_emas ORDER BY kode_barang ASC")->fetchAll();

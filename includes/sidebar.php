@@ -1,5 +1,8 @@
 <?php
 $currentPage = $_GET['page'] ?? 'dashboard';
+$currentTab = $_GET['tab'] ?? '';
+$currentJenis = $_GET['jenis'] ?? '';
+
 $pdo = db();
 $pendingCount = (int)$pdo->query("
     SELECT
@@ -11,6 +14,9 @@ $pendingCount = (int)$pdo->query("
       (SELECT COUNT(*) FROM penyesuaian_stok WHERE status_approval = 'pending')
 ")->fetchColumn();
 
+$isGroupOpen = function (string $prefix) use ($currentPage): bool {
+    return str_starts_with($currentPage, $prefix);
+};
 $isActive = fn(string $p): string => $currentPage === $p ? 'active' : '';
 ?>
 <aside class="sidebar" id="appSidebar">
@@ -30,60 +36,155 @@ $isActive = fn(string $p): string => $currentPage === $p ? 'active' : '';
   </div>
 
   <nav class="sidebar-nav">
-    <div class="nav-section">Utama</div>
+    <!-- 1. Dashboard -->
     <a href="<?= e(page_url('dashboard')) ?>" class="nav-link <?= $isActive('dashboard') ?>">
       <span class="nav-left">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
         Dashboard
       </span>
     </a>
-    <a href="<?= e(page_url('transaksi/persetujuan')) ?>" class="nav-link <?= $isActive('transaksi/persetujuan') ?>">
-      <span class="nav-left">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        Persetujuan Pemilik
-      </span>
-      <?php if ($pendingCount > 0): ?><span class="nav-badge"><?= $pendingCount ?></span><?php endif; ?>
-    </a>
 
+    <!-- 2. Master Data -->
     <?php if (is_admin()): ?>
-    <div class="nav-section">Master Data</div>
-    <a href="<?= e(page_url('master/barang')) ?>" class="nav-link <?= $isActive('master/barang') ?>"><span class="nav-left">Data Barang Emas</span></a>
-    <a href="<?= e(page_url('master/kategori')) ?>" class="nav-link <?= $isActive('master/kategori') ?>"><span class="nav-left">Kategori Emas</span></a>
-    <a href="<?= e(page_url('master/pelanggan')) ?>" class="nav-link <?= $isActive('master/pelanggan') ?>"><span class="nav-left">Data Pelanggan</span></a>
-    <a href="<?= e(page_url('master/supplier')) ?>" class="nav-link <?= $isActive('master/supplier') ?>"><span class="nav-left">Data Supplier</span></a>
-    <a href="<?= e(page_url('master/karyawan')) ?>" class="nav-link <?= $isActive('master/karyawan') ?>"><span class="nav-left">Data Karyawan</span></a>
-    <a href="<?= e(page_url('master/akun')) ?>" class="nav-link <?= $isActive('master/akun') ?>"><span class="nav-left">Akun Akuntansi</span></a>
+    <div class="nav-group <?= $isGroupOpen('master/') ? 'open' : '' ?>">
+      <button type="button" class="nav-group-toggle" onclick="toggleNavGroup(this)">
+        <span class="nav-left" style="display:flex;align-items:center;gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          Master Data
+        </span>
+        <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="nav-submenu">
+        <a href="<?= e(page_url('master/barang')) ?>" class="nav-link <?= $isActive('master/barang') ?>">Data Barang Emas</a>
+        <a href="<?= e(page_url('master/pelanggan')) ?>" class="nav-link <?= $isActive('master/pelanggan') ?>">Data Pelanggan</a>
+        <a href="<?= e(page_url('master/supplier')) ?>" class="nav-link <?= $isActive('master/supplier') ?>">Data Supplier</a>
+        <a href="<?= e(page_url('master/karyawan')) ?>" class="nav-link <?= $isActive('master/karyawan') ?>">Data Karyawan</a>
+        <a href="<?= e(page_url('master/kategori')) ?>" class="nav-link <?= $isActive('master/kategori') ?>">Kategori Emas</a>
+        <a href="<?= e(page_url('master/akun')) ?>" class="nav-link <?= $isActive('master/akun') ?>">Akun Akuntansi</a>
+      </div>
+    </div>
     <?php endif; ?>
 
-    <div class="nav-section">Transaksi</div>
-    <a href="<?= e(page_url('transaksi/penjualan')) ?>" class="nav-link <?= $isActive('transaksi/penjualan') ?>"><span class="nav-left">Penjualan Emas</span></a>
-    <a href="<?= e(page_url('transaksi/pembelian')) ?>" class="nav-link <?= $isActive('transaksi/pembelian') ?>"><span class="nav-left">Pembelian Supplier</span></a>
-    <a href="<?= e(page_url('transaksi/buyback')) ?>" class="nav-link <?= $isActive('transaksi/buyback') ?>"><span class="nav-left">Buyback (Jual Kembali)</span></a>
-    <a href="<?= e(page_url('transaksi/retur_penjualan')) ?>" class="nav-link <?= $isActive('transaksi/retur_penjualan') ?>"><span class="nav-left">Retur Penjualan</span></a>
-    <a href="<?= e(page_url('transaksi/retur_pembelian')) ?>" class="nav-link <?= $isActive('transaksi/retur_pembelian') ?>"><span class="nav-left">Retur Pembelian</span></a>
-    <a href="<?= e(page_url('transaksi/kas')) ?>" class="nav-link <?= $isActive('transaksi/kas') ?>"><span class="nav-left">Kas Masuk &amp; Keluar</span></a>
+    <!-- 3. Transaksi -->
+    <div class="nav-group <?= $isGroupOpen('transaksi/') ? 'open' : '' ?>">
+      <button type="button" class="nav-group-toggle" onclick="toggleNavGroup(this)">
+        <span class="nav-left" style="display:flex;align-items:center;gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+          Transaksi
+          <?php if ($pendingCount > 0): ?><span class="nav-badge"><?= $pendingCount ?></span><?php endif; ?>
+        </span>
+        <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="nav-submenu">
+        <a href="<?= e(page_url('transaksi/penjualan')) ?>" class="nav-link <?= $isActive('transaksi/penjualan') ?>">Transaksi Penjualan</a>
+        <a href="<?= e(page_url('transaksi/pembelian')) ?>" class="nav-link <?= $isActive('transaksi/pembelian') ?>">Transaksi Pembelian</a>
+        <a href="<?= e(page_url('transaksi/buyback')) ?>" class="nav-link <?= $isActive('transaksi/buyback') ?>">Transaksi Buyback</a>
+        <a href="<?= e(page_url('transaksi/retur_penjualan')) ?>" class="nav-link <?= $isActive('transaksi/retur_penjualan') ?>">Retur Penjualan</a>
+        <a href="<?= e(page_url('transaksi/retur_pembelian')) ?>" class="nav-link <?= $isActive('transaksi/retur_pembelian') ?>">Retur Pembelian</a>
+        <a href="<?= e(page_url('transaksi/kas')) ?>" class="nav-link <?= $isActive('transaksi/kas') ?>">Penerimaan &amp; Pengeluaran Kas</a>
+        <a href="<?= e(page_url('transaksi/persetujuan')) ?>" class="nav-link <?= $isActive('transaksi/persetujuan') ?>">
+          <span>Persetujuan Pemilik</span>
+          <?php if ($pendingCount > 0): ?><span class="nav-badge"><?= $pendingCount ?></span><?php endif; ?>
+        </a>
+      </div>
+    </div>
 
-    <div class="nav-section">Akuntansi Biaya</div>
-    <a href="<?= e(page_url('biaya/bahan_penolong')) ?>" class="nav-link <?= $isActive('biaya/bahan_penolong') ?>"><span class="nav-left">Biaya Bahan Penolong</span></a>
-    <a href="<?= e(page_url('biaya/tenaga_kerja')) ?>" class="nav-link <?= $isActive('biaya/tenaga_kerja') ?>"><span class="nav-left">Biaya TKL Tidak Langsung</span></a>
-    <a href="<?= e(page_url('biaya/overhead')) ?>" class="nav-link <?= $isActive('biaya/overhead') ?>"><span class="nav-left">Biaya Overhead Lainnya</span></a>
-    <a href="<?= e(page_url('biaya/klasifikasi')) ?>" class="nav-link <?= $isActive('biaya/klasifikasi') ?>"><span class="nav-left">Penyesuaian Klasifikasi</span></a>
+    <!-- 4. Persediaan -->
+    <div class="nav-group <?= $isGroupOpen('persediaan/') ? 'open' : '' ?>">
+      <button type="button" class="nav-group-toggle" onclick="toggleNavGroup(this)">
+        <span class="nav-left" style="display:flex;align-items:center;gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Persediaan
+        </span>
+        <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="nav-submenu">
+        <a href="<?= e(page_url('persediaan/index')) ?>" class="nav-link <?= $isActive('persediaan/index') ?>">Stok Barang</a>
+        <a href="<?= e(page_url('persediaan/masuk')) ?>" class="nav-link <?= $isActive('persediaan/masuk') ?>">Barang Masuk</a>
+        <a href="<?= e(page_url('persediaan/keluar')) ?>" class="nav-link <?= $isActive('persediaan/keluar') ?>">Barang Keluar</a>
+        <a href="<?= e(page_url('persediaan/kartu')) ?>" class="nav-link <?= $isActive('persediaan/kartu') ?>">Kartu Persediaan</a>
+        <a href="<?= e(page_url('persediaan/penyesuaian')) ?>" class="nav-link <?= $isActive('persediaan/penyesuaian') ?>">Penyesuaian Stok</a>
+        <a href="<?= e(page_url('persediaan/mutasi')) ?>" class="nav-link <?= $isActive('persediaan/mutasi') ?>">Riwayat Mutasi</a>
+      </div>
+    </div>
 
-    <div class="nav-section">Persediaan &amp; HPP</div>
-    <a href="<?= e(page_url('persediaan/index')) ?>" class="nav-link <?= $isActive('persediaan/index') ?>"><span class="nav-left">Stok Emas &amp; Kadar</span></a>
-    <a href="<?= e(page_url('persediaan/kartu')) ?>" class="nav-link <?= $isActive('persediaan/kartu') ?>"><span class="nav-left">Kartu Persediaan</span></a>
-    <a href="<?= e(page_url('persediaan/penyesuaian')) ?>" class="nav-link <?= $isActive('persediaan/penyesuaian') ?>"><span class="nav-left">Penyesuaian Stok</span></a>
-    <a href="<?= e(page_url('persediaan/mutasi')) ?>" class="nav-link <?= $isActive('persediaan/mutasi') ?>"><span class="nav-left">Riwayat Mutasi Barang</span></a>
-    <a href="<?= e(page_url('hpp/index')) ?>" class="nav-link <?= $isActive('hpp/index') ?>"><span class="nav-left">Perhitungan HPP</span></a>
+    <!-- 5. Akuntansi Biaya -->
+    <div class="nav-group <?= $isGroupOpen('biaya/') ? 'open' : '' ?>">
+      <button type="button" class="nav-group-toggle" onclick="toggleNavGroup(this)">
+        <span class="nav-left" style="display:flex;align-items:center;gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></svg>
+          Akuntansi Biaya
+        </span>
+        <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="nav-submenu">
+        <a href="<?= e(page_url('biaya/bahan_penolong')) ?>" class="nav-link <?= $isActive('biaya/bahan_penolong') ?>">Biaya Bahan Penolong</a>
+        <a href="<?= e(page_url('biaya/tenaga_kerja')) ?>" class="nav-link <?= $isActive('biaya/tenaga_kerja') ?>">Biaya TKL Tidak Langsung</a>
+        <a href="<?= e(page_url('biaya/overhead')) ?>" class="nav-link <?= $isActive('biaya/overhead') ?>">Biaya Overhead Lainnya</a>
+        <a href="<?= e(page_url('biaya/klasifikasi')) ?>" class="nav-link <?= $isActive('biaya/klasifikasi') ?>">Rekapitulasi Biaya</a>
+      </div>
+    </div>
 
-    <div class="nav-section">Akuntansi &amp; Jurnal</div>
-    <a href="<?= e(page_url('akuntansi/coa')) ?>" class="nav-link <?= $isActive('akuntansi/coa') ?>"><span class="nav-left">Chart of Accounts</span></a>
-    <a href="<?= e(page_url('akuntansi/jurnal')) ?>" class="nav-link <?= $isActive('akuntansi/jurnal') ?>"><span class="nav-left">Jurnal &amp; Buku Pembantu</span></a>
-    <a href="<?= e(page_url('akuntansi/buku_besar')) ?>" class="nav-link <?= $isActive('akuntansi/buku_besar') ?>"><span class="nav-left">Buku Besar</span></a>
-    <a href="<?= e(page_url('akuntansi/neraca_saldo')) ?>" class="nav-link <?= $isActive('akuntansi/neraca_saldo') ?>"><span class="nav-left">Neraca Saldo</span></a>
+    <!-- 6. Perhitungan HPP -->
+    <div class="nav-group <?= $isGroupOpen('hpp/') ? 'open' : '' ?>">
+      <button type="button" class="nav-group-toggle" onclick="toggleNavGroup(this)">
+        <span class="nav-left" style="display:flex;align-items:center;gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+          Perhitungan HPP
+        </span>
+        <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="nav-submenu">
+        <a href="<?= e(page_url('hpp/index')) ?>" class="nav-link <?= $isActive('hpp/index') ?>">Perhitungan HPP</a>
+        <a href="<?= e(page_url('hpp/persediaan_awal')) ?>" class="nav-link <?= $isActive('hpp/persediaan_awal') ?>">Persediaan Awal</a>
+        <a href="<?= e(page_url('hpp/pembelian_bersih')) ?>" class="nav-link <?= $isActive('hpp/pembelian_bersih') ?>">Pembelian Bersih</a>
+        <a href="<?= e(page_url('hpp/persediaan_akhir')) ?>" class="nav-link <?= $isActive('hpp/persediaan_akhir') ?>">Persediaan Akhir</a>
+        <a href="<?= e(page_url('hpp/riwayat')) ?>" class="nav-link <?= $isActive('hpp/riwayat') ?>">Riwayat Perhitungan</a>
+      </div>
+    </div>
 
-    <div class="nav-section">Laporan Keuangan</div>
-    <a href="<?= e(page_url('laporan/index')) ?>" class="nav-link <?= $isActive('laporan/index') ?>"><span class="nav-left">Pusat 12 Laporan</span></a>
+    <!-- 7. Akuntansi -->
+    <div class="nav-group <?= $isGroupOpen('akuntansi/') ? 'open' : '' ?>">
+      <button type="button" class="nav-group-toggle" onclick="toggleNavGroup(this)">
+        <span class="nav-left" style="display:flex;align-items:center;gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Akuntansi
+        </span>
+        <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="nav-submenu">
+        <a href="<?= e(page_url('akuntansi/jurnal', ['tab' => 'semua'])) ?>" class="nav-link <?= ($currentPage === 'akuntansi/jurnal' && ($currentTab === '' || $currentTab === 'semua' || $currentTab === 'umum')) ? 'active' : '' ?>">Jurnal Umum</a>
+        <a href="<?= e(page_url('akuntansi/jurnal', ['tab' => 'pembelian'])) ?>" class="nav-link <?= ($currentPage === 'akuntansi/jurnal' && $currentTab === 'pembelian') ? 'active' : '' ?>">Jurnal Pembelian</a>
+        <a href="<?= e(page_url('akuntansi/jurnal', ['tab' => 'penjualan'])) ?>" class="nav-link <?= ($currentPage === 'akuntansi/jurnal' && $currentTab === 'penjualan') ? 'active' : '' ?>">Jurnal Penjualan</a>
+        <a href="<?= e(page_url('akuntansi/jurnal', ['tab' => 'penerimaan_kas'])) ?>" class="nav-link <?= ($currentPage === 'akuntansi/jurnal' && $currentTab === 'penerimaan_kas') ? 'active' : '' ?>">Jurnal Penerimaan Kas</a>
+        <a href="<?= e(page_url('akuntansi/jurnal', ['tab' => 'pengeluaran_kas'])) ?>" class="nav-link <?= ($currentPage === 'akuntansi/jurnal' && $currentTab === 'pengeluaran_kas') ? 'active' : '' ?>">Jurnal Pengeluaran Kas</a>
+        <a href="<?= e(page_url('akuntansi/buku_besar')) ?>" class="nav-link <?= $isActive('akuntansi/buku_besar') ?>">Buku Besar</a>
+        <a href="<?= e(page_url('akuntansi/neraca_saldo')) ?>" class="nav-link <?= $isActive('akuntansi/neraca_saldo') ?>">Neraca Saldo</a>
+        <a href="<?= e(page_url('akuntansi/coa')) ?>" class="nav-link <?= $isActive('akuntansi/coa') ?>">Daftar Akun (COA)</a>
+      </div>
+    </div>
+
+    <!-- 8. Laporan -->
+    <div class="nav-group <?= $isGroupOpen('laporan/') ? 'open' : '' ?>">
+      <button type="button" class="nav-group-toggle" onclick="toggleNavGroup(this)">
+        <span class="nav-left" style="display:flex;align-items:center;gap:10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Laporan
+        </span>
+        <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="nav-submenu">
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'penjualan'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && ($currentJenis === '' || $currentJenis === 'penjualan')) ? 'active' : '' ?>">Laporan Penjualan</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'pembelian'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && $currentJenis === 'pembelian') ? 'active' : '' ?>">Laporan Pembelian</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'persediaan'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && in_array($currentJenis, ['persediaan','kartu_persediaan'], true)) ? 'active' : '' ?>">Laporan Persediaan</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'hpp'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && $currentJenis === 'hpp') ? 'active' : '' ?>">Laporan HPP</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'biaya'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && in_array($currentJenis, ['biaya','bahan_penolong','tenaga_kerja','overhead'], true)) ? 'active' : '' ?>">Laporan Biaya</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'laba_rugi'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && $currentJenis === 'laba_rugi') ? 'active' : '' ?>">Laporan Laba Rugi</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'posisi_keuangan'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && $currentJenis === 'posisi_keuangan') ? 'active' : '' ?>">Laporan Posisi Keuangan</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'arus_kas'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && $currentJenis === 'arus_kas') ? 'active' : '' ?>">Laporan Arus Kas</a>
+        <a href="<?= e(page_url('laporan/index', ['jenis' => 'keuntungan'])) ?>" class="nav-link <?= ($currentPage === 'laporan/index' && $currentJenis === 'keuntungan') ? 'active' : '' ?>">Laporan Keuntungan Emas</a>
+      </div>
+    </div>
   </nav>
 
   <div class="sidebar-footer">

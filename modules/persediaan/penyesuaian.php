@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Penyesuaian Stok (Stock Opname)';
+$pageTitle = 'Penyesuaian Stok';
+$pageDesc = 'Catat hasil stock opname fisik dan penyesuaian selisih stok beserta jurnal otomatis.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Persediaan'], ['label' => 'Penyesuaian Stok']];
 $pdo = db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
@@ -57,10 +59,47 @@ $rows = $pdo->query("
 
 require __DIR__ . '/../../includes/header.php';
 ?>
-<?php if (is_admin()): ?>
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Form Penyesuaian Stok Fisik (Stock Opname)</h2></div>
-  <div class="card-body">
+  <div class="card-header">
+    <h2 class="card-title">Riwayat Penyesuaian Stok</h2>
+    <?php if (is_admin()): ?>
+      <button type="button" class="btn btn-gold" onclick="openModal('modalTambahOpname')">+ Tambah Penyesuaian Stok</button>
+    <?php endif; ?>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>No. Adj</th><th>Tanggal</th><th>Barang</th><th class="text-center">Sistem</th><th class="text-center">Fisik</th><th class="text-center">Selisih</th><th class="text-right">Nilai</th><th>Alasan</th><th>Status</th></tr></thead>
+        <tbody>
+          <?php if (empty($rows)): ?>
+            <tr><td colspan="9" class="text-center">Belum ada riwayat penyesuaian stok.</td></tr>
+          <?php else: foreach ($rows as $r): ?>
+            <tr>
+              <td class="font-mono"><strong><?= e($r['no_penyesuaian']) ?></strong></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td><?= e($r['kode_barang'] . ' - ' . $r['nama_barang']) ?></td>
+              <td class="text-center"><?= (int)$r['stok_sistem'] ?></td>
+              <td class="text-center"><?= (int)$r['stok_fisik'] ?></td>
+              <td class="text-center"><strong style="color:<?= $r['selisih'] >= 0 ? 'var(--success)' : 'var(--danger)' ?>;"><?= $r['selisih'] > 0 ? '+' . $r['selisih'] : $r['selisih'] ?></strong></td>
+              <td class="text-right"><?= rupiah($r['nilai_penyesuaian']) ?></td>
+              <td><?= e($r['alasan']) ?></td>
+              <td><?= badge_approval($r['status_approval']) ?></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahOpname">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header">
+      <h3 class="card-title">Form Penyesuaian Stok Fisik (Stock Opname)</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahOpname')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -94,40 +133,16 @@ require __DIR__ . '/../../includes/header.php';
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <label style="font-size:13px;"><input type="checkbox" name="langsung_proses" value="1"> Langsung proses (tanpa menunggu persetujuan Pemilik)</label>
-        <button type="submit" class="btn btn-gold">Simpan Penyesuaian Stok</button>
+        <div>
+          <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahOpname')">Batal</button>
+          <button type="submit" class="btn btn-gold">Simpan Penyesuaian Stok</button>
+        </div>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header"><h2 class="card-title">Riwayat Penyesuaian Stok</h2></div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>No. Adj</th><th>Tanggal</th><th>Barang</th><th class="text-center">Sistem</th><th class="text-center">Fisik</th><th class="text-center">Selisih</th><th class="text-right">Nilai</th><th>Alasan</th><th>Status</th></tr></thead>
-        <tbody>
-          <?php if (empty($rows)): ?>
-            <tr><td colspan="9" class="text-center">Belum ada riwayat penyesuaian stok.</td></tr>
-          <?php else: foreach ($rows as $r): ?>
-            <tr>
-              <td class="font-mono"><strong><?= e($r['no_penyesuaian']) ?></strong></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td><?= e($r['kode_barang'] . ' - ' . $r['nama_barang']) ?></td>
-              <td class="text-center"><?= (int)$r['stok_sistem'] ?></td>
-              <td class="text-center"><?= (int)$r['stok_fisik'] ?></td>
-              <td class="text-center"><strong style="color:<?= $r['selisih'] >= 0 ? 'var(--success)' : 'var(--danger)' ?>;"><?= $r['selisih'] > 0 ? '+' . $r['selisih'] : $r['selisih'] ?></strong></td>
-              <td class="text-right"><?= rupiah($r['nilai_penyesuaian']) ?></td>
-              <td><?= e($r['alasan']) ?></td>
-              <td><?= badge_approval($r['status_approval']) ?></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 <script>
 function onPilihAdj() {
   const opt = document.getElementById('adjBarang').selectedOptions[0];

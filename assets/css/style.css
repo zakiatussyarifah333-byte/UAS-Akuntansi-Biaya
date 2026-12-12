@@ -119,6 +119,105 @@ a:hover { color: var(--gold-700); }
   color: var(--ink-muted);
 }
 
+.nav-group {
+  margin-bottom: 4px;
+}
+
+.nav-group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  color: #3D311E;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s ease;
+}
+
+.nav-group-toggle:hover {
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--gold-700);
+}
+
+.nav-group.open > .nav-group-toggle {
+  background: rgba(212, 175, 55, 0.18);
+  color: var(--gold-700);
+}
+
+.nav-group-toggle .nav-arrow {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s ease;
+  opacity: 0.7;
+}
+
+.nav-group.open > .nav-group-toggle .nav-arrow {
+  transform: rotate(90deg);
+}
+
+.nav-submenu {
+  display: none;
+  padding: 3px 0 6px 14px;
+  margin-left: 14px;
+  border-left: 1.5px solid var(--gold-200);
+}
+
+.nav-group.open > .nav-submenu {
+  display: block;
+}
+
+.nav-submenu .nav-link {
+  padding: 7px 11px;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+/* Breadcrumb & Page Intro */
+.page-intro {
+  margin-bottom: 18px;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.breadcrumb a {
+  color: var(--gold-600);
+  font-weight: 600;
+}
+
+.breadcrumb .sep {
+  color: #B9AA8B;
+}
+
+.page-intro-title {
+  margin: 0 0 2px;
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.page-intro-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+}
+
 .nav-link {
   display: flex;
   align-items: center;
@@ -614,7 +713,7 @@ table.table tfoot td, table.table tfoot th {
 
 @media print {
   body { background: #FFFFFF !important; font-size: 11.5px; }
-  .sidebar, .topbar, .no-print, .filter-bar, .btn { display: none !important; }
+  .sidebar, .topbar, .no-print, .filter-bar, .btn, .page-intro .breadcrumb { display: none !important; }
   .content-area { padding: 0 !important; }
   .card { border: none !important; box-shadow: none !important; }
   .card-header { background: #fff !important; border-bottom: 1px solid #ccc !important; }

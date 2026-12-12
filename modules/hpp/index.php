@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Perhitungan Harga Pokok Penjualan (HPP)';
+$pageTitle = 'Perhitungan HPP';
+$pageDesc = 'Hitung Harga Pokok Penjualan menggunakan metode FIFO atau Rata-Rata Tertimbang berdasarkan jenis barang dan berat emas.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Perhitungan HPP'], ['label' => 'Perhitungan HPP']];
 $pdo = db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {

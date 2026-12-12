@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Akuntansi Biaya - Tenaga Kerja Tidak Langsung';
+$pageTitle = 'Biaya Tenaga Kerja Tidak Langsung';
+$pageDesc = 'Catat gaji pokok dan tunjangan staf penunjang toko emas per periode beserta penjurnalan otomatis.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Akuntansi Biaya'], ['label' => 'Biaya TKL Tidak Langsung']];
 $pdo = db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
@@ -69,10 +71,50 @@ $totalSemua = array_sum(array_column($rows, 'total_biaya'));
 
 require __DIR__ . '/../../includes/header.php';
 ?>
-<?php if (is_admin()): ?>
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Catat Biaya Tenaga Kerja Tidak Langsung</h2></div>
-  <div class="card-body">
+  <div class="card-header">
+    <h2 class="card-title">Daftar Biaya Tenaga Kerja Tidak Langsung</h2>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="badge badge-gold">Total: <?= rupiah($totalSemua) ?></span>
+      <?php if (is_admin()): ?>
+        <button type="button" class="btn btn-gold" onclick="openModal('modalTambahTKL')">+ Catat Biaya TKL</button>
+      <?php endif; ?>
+    </div>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Kode</th><th>Tanggal</th><th>Nama Karyawan</th><th>Jabatan</th><th>Periode</th><th class="text-right">Gaji Pokok</th><th class="text-right">Tunjangan</th><th class="text-right">Total Biaya</th></tr></thead>
+        <tbody>
+          <?php if (empty($rows)): ?>
+            <tr><td colspan="8" class="text-center">Belum ada catatan biaya tenaga kerja tidak langsung.</td></tr>
+          <?php else: foreach ($rows as $r): ?>
+            <tr>
+              <td class="font-mono"><?= e($r['kode_biaya']) ?></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td><strong><?= e($r['nama_karyawan']) ?></strong></td>
+              <td><?= e($r['jabatan']) ?></td>
+              <td><?= e(nama_bulan((int)$r['periode_bulan']) . ' ' . $r['periode_tahun']) ?></td>
+              <td class="text-right"><?= rupiah($r['gaji_pokok']) ?></td>
+              <td class="text-right"><?= rupiah($r['tunjangan']) ?></td>
+              <td class="text-right"><strong><?= rupiah($r['total_biaya']) ?></strong></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+        <tfoot><tr><th colspan="7" class="text-right">Total Biaya TKL Tidak Langsung</th><th class="text-right"><?= rupiah($totalSemua) ?></th></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahTKL">
+  <div class="modal-box" style="max-width:740px;">
+    <div class="modal-header">
+      <h3 class="card-title">Catat Biaya Tenaga Kerja Tidak Langsung</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahTKL')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -139,46 +181,18 @@ require __DIR__ . '/../../includes/header.php';
           <input type="text" name="keterangan" class="form-control" placeholder="Catatan penggajian...">
         </div>
       </div>
-      <div style="text-align:right;">
-        <span style="font-size:12px;color:var(--ink-muted);">Total Biaya TKL:</span>
-        <strong id="lblTotalTKL" style="font-size:18px;color:var(--gold-700);margin:0 12px;">Rp 0</strong>
-        <button type="submit" class="btn btn-gold">Simpan &amp; Jurnal Otomatis</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><span style="font-size:12px;color:var(--ink-muted);">Total Biaya TKL:</span> <strong id="lblTotalTKL" style="font-size:18px;color:var(--gold-700);">Rp 0</strong></div>
+        <div>
+          <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahTKL')">Batal</button>
+          <button type="submit" class="btn btn-gold">Simpan &amp; Jurnal Otomatis</button>
+        </div>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header">
-    <h2 class="card-title">Daftar Biaya Tenaga Kerja Tidak Langsung</h2>
-    <span class="badge badge-gold">Total: <?= rupiah($totalSemua) ?></span>
-  </div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>Kode</th><th>Tanggal</th><th>Nama Karyawan</th><th>Jabatan</th><th>Periode</th><th class="text-right">Gaji Pokok</th><th class="text-right">Tunjangan</th><th class="text-right">Total Biaya</th></tr></thead>
-        <tbody>
-          <?php if (empty($rows)): ?>
-            <tr><td colspan="8" class="text-center">Belum ada catatan biaya tenaga kerja tidak langsung.</td></tr>
-          <?php else: foreach ($rows as $r): ?>
-            <tr>
-              <td class="font-mono"><?= e($r['kode_biaya']) ?></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td><strong><?= e($r['nama_karyawan']) ?></strong></td>
-              <td><?= e($r['jabatan']) ?></td>
-              <td><?= e(nama_bulan((int)$r['periode_bulan']) . ' ' . $r['periode_tahun']) ?></td>
-              <td class="text-right"><?= rupiah($r['gaji_pokok']) ?></td>
-              <td class="text-right"><?= rupiah($r['tunjangan']) ?></td>
-              <td class="text-right"><strong><?= rupiah($r['total_biaya']) ?></strong></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-        <tfoot><tr><th colspan="7" class="text-right">Total Biaya TKL Tidak Langsung</th><th class="text-right"><?= rupiah($totalSemua) ?></th></tr></tfoot>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 <script>
 function onPilihKar() {
   const opt = document.getElementById('tklKar').selectedOptions[0];

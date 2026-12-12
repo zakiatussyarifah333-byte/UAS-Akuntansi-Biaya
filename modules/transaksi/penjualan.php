@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Transaksi Penjualan Emas';
+$pageTitle = 'Transaksi Penjualan';
+$pageDesc = 'Catat penjualan perhiasan & logam mulia dengan perhitungan otomatis ongkos, diskon, kembalian, HPP, dan cetak nota.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Transaksi'], ['label' => 'Transaksi Penjualan']];
 $pdo = db();
 $batasApproval = (float)get_setting($pdo, 'batas_approval', '25000000');
 
@@ -38,9 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
 
             $bStmt->execute([$bid]);
             $brg = $bStmt->fetch();
-            if (!$brg) {
-                throw new RuntimeException('Barang emas tidak ditemukan.');
-            }
+            if (!$brg) throw new RuntimeException('Barang emas tidak ditemukan.');
             if ((int)$brg['stok'] < $qty) {
                 throw new RuntimeException("Stok {$brg['nama_barang']} tidak mencukupi (tersedia: {$brg['stok']}).");
             }
@@ -65,9 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
             ];
         }
 
-        if (empty($itemsData)) {
-            throw new RuntimeException('Daftar item penjualan kosong.');
-        }
+        if (empty($itemsData)) throw new RuntimeException('Daftar item penjualan kosong.');
 
         $totalBayar = max(0, round($subtotalEmas + $totalOngkos - $diskon, 2));
         if ($metode !== 'Tunai') {
@@ -115,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
             redirect_to(page_url('transaksi/nota', ['id' => $penjualanId]));
         } else {
             $pdo->commit();
-            set_flash('warning', "Penjualan {$noFaktur} bernilai besar / diajukan persetujuan Pemilik. Stok & jurnal akan diposting setelah disetujui Pemilik.");
+            set_flash('warning', "Penjualan {$noFaktur} menunggu persetujuan Pemilik sebelum stok & jurnal diposting.");
             redirect_to(page_url('transaksi/penjualan'));
         }
     } catch (Throwable $ex) {
@@ -127,6 +125,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
 
 $barangTersedia = $pdo->query("SELECT b.*, k.nama_kategori FROM barang_emas b JOIN kategori_emas k ON k.id = b.kategori_id WHERE b.status_barang = 'tersedia' AND b.stok > 0 ORDER BY b.nama_barang ASC")->fetchAll();
 $pelangganList = $pdo->query("SELECT * FROM pelanggan ORDER BY id ASC")->fetchAll();
+$nextNoFaktur = generate_kode_transaksi($pdo, 'transaksi_penjualan', 'no_faktur', 'PJ', date('Y-m-d'));
+$lastSaleId = (int)$pdo->query("SELECT id FROM transaksi_penjualan ORDER BY id DESC LIMIT 1")->fetchColumn();
 
 $q = trim($_GET['q'] ?? '');
 $listStmt = $pdo->prepare("
@@ -146,19 +146,23 @@ require __DIR__ . '/../../includes/header.php';
 <?php if (is_admin()): ?>
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Form Penjualan Emas (POS)</h2>
+    <h2 class="card-title">Form Transaksi Penjualan Emas</h2>
     <span class="badge badge-gold">Auto-Approval &lt; <?= rupiah($batasApproval) ?></span>
   </div>
   <div class="card-body">
-    <form method="post" id="formPenjualan">
+    <form method="post" id="formPenjualan" onreset="setTimeout(resetPenjualanForm, 10)">
       <?= csrf_field() ?>
       <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Nomor Transaksi (Otomatis)</label>
+          <input type="text" class="form-control font-mono" value="<?= e($nextNoFaktur) ?>" readonly style="background:var(--cream-soft);font-weight:700;">
+        </div>
         <div class="form-group">
           <label class="form-label">Tanggal Transaksi *</label>
           <input type="date" name="tanggal" class="form-control" required value="<?= date('Y-m-d') ?>">
         </div>
         <div class="form-group">
-          <label class="form-label">Pelanggan</label>
+          <label class="form-label">Nama Pelanggan</label>
           <select name="pelanggan_id" class="form-control">
             <?php foreach ($pelangganList as $pl): ?>
               <option value="<?= (int)$pl['id'] ?>"><?= e($pl['kode_pelanggan'] . ' - ' . $pl['nama_pelanggan']) ?></option>
@@ -170,7 +174,7 @@ require __DIR__ . '/../../includes/header.php';
           <select name="metode_pembayaran" id="pjMetode" class="form-control" onchange="hitungPenjualan()">
             <option value="Tunai">Tunai (Kas)</option>
             <option value="Transfer Bank">Transfer Bank</option>
-            <option value="QRIS">QRIS (Masuk Bank)</option>
+            <option value="QRIS">QRIS</option>
           </select>
         </div>
       </div>
@@ -179,12 +183,14 @@ require __DIR__ . '/../../includes/header.php';
         <table class="table" id="tblItemJual">
           <thead>
             <tr>
-              <th style="min-width:240px;">Barang Emas</th>
-              <th style="width:85px;">Qty</th>
-              <th class="text-right">Berat/Unit</th>
-              <th class="text-right">Harga/Gram (Rp)</th>
-              <th class="text-right">Ongkos/Unit (Rp)</th>
-              <th class="text-right">Subtotal + Ongkos</th>
+              <th style="min-width:230px;">Pilihan Barang Emas</th>
+              <th>Kode &amp; Nama Barang</th>
+              <th>Kategori &amp; Kadar</th>
+              <th style="width:78px;">Qty</th>
+              <th class="text-right">Berat (gr)</th>
+              <th class="text-right">Harga/Gram</th>
+              <th class="text-right">Ongkos/Unit</th>
+              <th class="text-right">Subtotal</th>
               <th class="text-center">Aksi</th>
             </tr>
           </thead>
@@ -195,17 +201,23 @@ require __DIR__ . '/../../includes/header.php';
                   <option value="">-- Pilih Barang Emas --</option>
                   <?php foreach ($barangTersedia as $b): ?>
                     <option value="<?= (int)$b['id'] ?>"
+                      data-kode="<?= e($b['kode_barang']) ?>"
+                      data-nama="<?= e($b['nama_barang']) ?>"
+                      data-kategori="<?= e($b['nama_kategori']) ?>"
+                      data-kadar="<?= e($b['kadar']) ?>"
                       data-berat="<?= e($b['berat_gram']) ?>"
                       data-harga="<?= e($b['harga_jual_per_gram']) ?>"
                       data-ongkos="<?= e($b['ongkos_pembuatan']) ?>"
                       data-stok="<?= (int)$b['stok'] ?>">
-                      <?= e($b['kode_barang'] . ' - ' . $b['nama_barang'] . ' (' . $b['kadar'] . ', ' . (float)$b['berat_gram'] . 'gr, Stok: ' . $b['stok'] . ')') ?>
+                      <?= e($b['kode_barang'] . ' - ' . $b['nama_barang'] . ' (Stok: ' . $b['stok'] . ')') ?>
                     </option>
                   <?php endforeach; ?>
                 </select>
               </td>
+              <td class="cell-kodenama"><span style="color:var(--ink-muted);">-</span></td>
+              <td class="cell-katkadar"><span style="color:var(--ink-muted);">-</span></td>
               <td><input type="number" name="qty[]" class="form-control inp-qty" value="1" min="1" oninput="hitungPenjualan()"></td>
-              <td class="text-right cell-berat">0 gr</td>
+              <td class="text-right cell-berat">0,000 gr</td>
               <td><input type="number" name="harga_jual_per_gram[]" class="form-control text-right inp-harga" value="0" step="100" oninput="hitungPenjualan()"></td>
               <td><input type="number" name="ongkos_pembuatan[]" class="form-control text-right inp-ongkos" value="0" step="100" oninput="hitungPenjualan()"></td>
               <td class="text-right cell-line-total"><strong>Rp 0</strong></td>
@@ -221,7 +233,7 @@ require __DIR__ . '/../../includes/header.php';
         <div>
           <div class="form-group">
             <label class="form-label">Catatan Transaksi</label>
-            <textarea name="catatan" class="form-control" rows="2" placeholder="Opsional: nomor sertifikat, request ukir nama, dll."></textarea>
+            <textarea name="catatan" class="form-control" rows="2" placeholder="Opsional: nomor sertifikat, request ukir nama..."></textarea>
           </div>
           <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
             <input type="checkbox" name="ajukan_approval" value="1">
@@ -229,9 +241,9 @@ require __DIR__ . '/../../includes/header.php';
           </label>
         </div>
         <div>
-          <table class="table" style="margin-bottom:10px;">
+          <table class="table" style="margin-bottom:12px;">
             <tr><td>Subtotal Harga Emas</td><td class="text-right" id="lblSubtotal">Rp 0</td></tr>
-            <tr><td>Total Ongkos Pembuatan</td><td class="text-right" id="lblOngkos">Rp 0</td></tr>
+            <tr><td>Ongkos Pembuatan</td><td class="text-right" id="lblOngkos">Rp 0</td></tr>
             <tr>
               <td>Diskon (Rp)</td>
               <td class="text-right"><input type="number" name="diskon" id="pjDiskon" class="form-control text-right" value="0" min="0" step="1000" style="max-width:170px;display:inline-block;" oninput="hitungPenjualan()"></td>
@@ -243,8 +255,12 @@ require __DIR__ . '/../../includes/header.php';
             </tr>
             <tr><td>Kembalian</td><td class="text-right" style="font-weight:700;color:var(--success);" id="lblKembalian">Rp 0</td></tr>
           </table>
-          <div style="text-align:right;">
-            <button type="submit" class="btn btn-gold">Simpan &amp; Cetak Nota Penjualan</button>
+          <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+            <button type="reset" class="btn btn-neutral">Reset</button>
+            <?php if ($lastSaleId > 0): ?>
+              <a href="<?= e(page_url('transaksi/nota', ['id' => $lastSaleId])) ?>" target="_blank" class="btn btn-outline">Cetak Nota Terakhir</a>
+            <?php endif; ?>
+            <button type="submit" class="btn btn-gold">Simpan Transaksi</button>
           </div>
         </div>
       </div>
@@ -255,7 +271,7 @@ require __DIR__ . '/../../includes/header.php';
 
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Riwayat Transaksi Penjualan</h2>
+    <h2 class="card-title">Riwayat Penjualan</h2>
     <form method="get" style="display:flex;gap:6px;">
       <input type="hidden" name="page" value="transaksi/penjualan">
       <input type="text" name="q" class="form-control" placeholder="Cari faktur / pelanggan..." value="<?= e($q) ?>">
@@ -267,7 +283,7 @@ require __DIR__ . '/../../includes/header.php';
       <table class="table">
         <thead>
           <tr>
-            <th>No. Faktur</th>
+            <th>No. Transaksi</th>
             <th>Tanggal</th>
             <th>Pelanggan</th>
             <th>Metode</th>
@@ -295,7 +311,7 @@ require __DIR__ . '/../../includes/header.php';
               <td><?= badge_approval($r['status_approval']) ?></td>
               <td class="text-center">
                 <a href="<?= e(page_url('transaksi/detail', ['tipe' => 'penjualan', 'id' => $r['id']])) ?>" class="btn btn-outline btn-sm">Detail</a>
-                <a href="<?= e(page_url('transaksi/nota', ['id' => $r['id']])) ?>" target="_blank" class="btn btn-gold btn-sm">Nota</a>
+                <a href="<?= e(page_url('transaksi/nota', ['id' => $r['id']])) ?>" target="_blank" class="btn btn-gold btn-sm">Cetak Nota</a>
               </td>
             </tr>
           <?php endforeach; endif; ?>
@@ -324,11 +340,17 @@ function hapusBarisJual(btn) {
 function onPilihBarang(sel) {
   const opt = sel.options[sel.selectedIndex];
   const tr = sel.closest('tr');
+  const kode = opt.dataset.kode || '';
+  const nama = opt.dataset.nama || '';
+  const kat = opt.dataset.kategori || '';
+  const kadar = opt.dataset.kadar || '';
   const berat = parseFloat(opt.dataset.berat || 0);
   const harga = parseFloat(opt.dataset.harga || 0);
   const ongkos = parseFloat(opt.dataset.ongkos || 0);
   const stok = parseInt(opt.dataset.stok || 1, 10);
 
+  tr.querySelector('.cell-kodenama').innerHTML = kode ? `<strong>${kode}</strong><div style="font-size:12px;">${nama}</div>` : '-';
+  tr.querySelector('.cell-katkadar').innerHTML = kat ? `${kat}<div><span class="badge badge-gold">${kadar}</span></div>` : '-';
   tr.querySelector('.cell-berat').innerText = berat.toFixed(3).replace('.', ',') + ' gr';
   tr.querySelector('.inp-harga').value = harga;
   tr.querySelector('.inp-ongkos').value = ongkos;
@@ -353,6 +375,7 @@ function hitungPenjualan() {
     const lineOngkos = qty * ongk;
     subtotal += lineEmas;
     ongkos += lineOngkos;
+    tr.querySelector('.cell-berat').innerText = (qty * berat).toFixed(3).replace('.', ',') + ' gr';
     tr.querySelector('.cell-line-total').innerHTML = '<strong>' + formatRupiah(lineEmas + lineOngkos) + '</strong>';
   });
 
@@ -367,8 +390,6 @@ function hitungPenjualan() {
   const inpUang = document.getElementById('pjUang');
   if (metode !== 'Tunai') {
     inpUang.value = Math.round(totalPembayaranGlobal);
-  } else if (parseFloat(inpUang.value || 0) === 0) {
-    inpUang.value = Math.round(totalPembayaranGlobal);
   }
   hitungKembalian();
 }
@@ -377,6 +398,12 @@ function hitungKembalian() {
   const uang = parseFloat(document.getElementById('pjUang')?.value || 0);
   const kembali = Math.max(0, uang - totalPembayaranGlobal);
   document.getElementById('lblKembalian').innerText = formatRupiah(kembali);
+}
+
+function resetPenjualanForm() {
+  const tbody = document.getElementById('tbodyJual');
+  if (tbody && rowTemplate) tbody.innerHTML = rowTemplate;
+  hitungPenjualan();
 }
 </script>
 

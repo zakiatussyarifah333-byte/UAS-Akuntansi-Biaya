@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Retur Pembelian ke Supplier';
+$pageTitle = 'Retur Pembelian';
+$pageDesc = 'Catat pengembalian barang emas ke supplier beserta pengurangan stok dan jurnal retur.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Transaksi'], ['label' => 'Retur Pembelian']];
 $pdo = db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
@@ -79,10 +81,46 @@ $riwayat = $pdo->query("
 
 require __DIR__ . '/../../includes/header.php';
 ?>
-<?php if (is_admin()): ?>
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Form Retur Pembelian ke Supplier</h2></div>
-  <div class="card-body">
+  <div class="card-header">
+    <h2 class="card-title">Riwayat Retur Pembelian</h2>
+    <?php if (is_admin()): ?>
+      <button type="button" class="btn btn-gold" onclick="openModal('modalTambahReturBeli')">+ Tambah Retur Pembelian</button>
+    <?php endif; ?>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>No. Retur</th><th>Tanggal</th><th>Ref. Pembelian</th><th>Barang</th><th class="text-center">Qty</th><th class="text-right">Nilai Retur</th><th>Alasan</th><th>Status</th></tr></thead>
+        <tbody>
+          <?php if (empty($riwayat)): ?>
+            <tr><td colspan="8" class="text-center">Belum ada retur pembelian.</td></tr>
+          <?php else: foreach ($riwayat as $r): ?>
+            <tr>
+              <td class="font-mono"><strong><?= e($r['no_retur']) ?></strong></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td class="font-mono"><?= e($r['referensi_no']) ?></td>
+              <td><?= e($r['kode_barang'] . ' - ' . $r['nama_barang']) ?></td>
+              <td class="text-center"><?= (int)$r['qty'] ?></td>
+              <td class="text-right"><strong><?= rupiah($r['nilai_retur']) ?></strong></td>
+              <td><?= e($r['alasan']) ?></td>
+              <td><?= badge_approval($r['status_approval']) ?></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahReturBeli">
+  <div class="modal-box" style="max-width:740px;">
+    <div class="modal-header">
+      <h3 class="card-title">Form Retur Pembelian ke Supplier</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahReturBeli')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -130,39 +168,16 @@ require __DIR__ . '/../../includes/header.php';
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <label style="font-size:13px;"><input type="checkbox" name="langsung_proses" value="1"> Langsung proses (tanpa antre persetujuan Pemilik)</label>
-        <button type="submit" class="btn btn-gold">Simpan Retur Pembelian</button>
+        <div>
+          <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahReturBeli')">Batal</button>
+          <button type="submit" class="btn btn-gold">Simpan Retur Pembelian</button>
+        </div>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header"><h2 class="card-title">Riwayat Retur Pembelian</h2></div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>No. Retur</th><th>Tanggal</th><th>Ref. Pembelian</th><th>Barang</th><th class="text-center">Qty</th><th class="text-right">Nilai Retur</th><th>Alasan</th><th>Status</th></tr></thead>
-        <tbody>
-          <?php if (empty($riwayat)): ?>
-            <tr><td colspan="8" class="text-center">Belum ada retur pembelian.</td></tr>
-          <?php else: foreach ($riwayat as $r): ?>
-            <tr>
-              <td class="font-mono"><strong><?= e($r['no_retur']) ?></strong></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td class="font-mono"><?= e($r['referensi_no']) ?></td>
-              <td><?= e($r['kode_barang'] . ' - ' . $r['nama_barang']) ?></td>
-              <td class="text-center"><?= (int)$r['qty'] ?></td>
-              <td class="text-right"><strong><?= rupiah($r['nilai_retur']) ?></strong></td>
-              <td><?= e($r['alasan']) ?></td>
-              <td><?= badge_approval($r['status_approval']) ?></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 
 <script>
 const beliItems = <?= json_encode($detailMap) ?>;

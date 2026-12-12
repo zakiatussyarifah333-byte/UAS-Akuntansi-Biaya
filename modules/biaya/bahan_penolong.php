@@ -1,6 +1,8 @@
 <?php
 require_login();
-$pageTitle = 'Akuntansi Biaya - Biaya Bahan Penolong';
+$pageTitle = 'Biaya Bahan Penolong';
+$pageDesc = 'Catat dan pantau pengeluaran bahan penunjang perhiasan seperti kotak beludru, cairan poles, sertifikat kadar, dan segel.';
+$breadcrumbs = [['label' => 'Dashboard', 'url' => page_url('dashboard')], ['label' => 'Akuntansi Biaya'], ['label' => 'Biaya Bahan Penolong']];
 $pdo = db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_admin()) {
@@ -72,10 +74,50 @@ $totalSemua = array_sum(array_column($rows, 'total_biaya'));
 
 require __DIR__ . '/../../includes/header.php';
 ?>
-<?php if (is_admin()): ?>
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Catat Biaya Bahan Penolong Toko Emas</h2></div>
-  <div class="card-body">
+  <div class="card-header">
+    <h2 class="card-title">Daftar Biaya Bahan Penolong</h2>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="badge badge-gold">Total: <?= rupiah($totalSemua) ?></span>
+      <?php if (is_admin()): ?>
+        <button type="button" class="btn btn-gold" onclick="openModal('modalTambahBP')">+ Tambah Biaya Bahan Penolong</button>
+      <?php endif; ?>
+    </div>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Kode</th><th>Tanggal</th><th>Nama Bahan</th><th>Klasifikasi</th><th class="text-right">Jumlah</th><th class="text-right">Harga Satuan</th><th class="text-right">Total Biaya</th><th>Keterangan</th></tr></thead>
+        <tbody>
+          <?php if (empty($rows)): ?>
+            <tr><td colspan="8" class="text-center">Belum ada biaya bahan penolong.</td></tr>
+          <?php else: foreach ($rows as $r): ?>
+            <tr>
+              <td class="font-mono"><?= e($r['kode_biaya']) ?></td>
+              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
+              <td><strong><?= e($r['nama_bahan']) ?></strong></td>
+              <td><span class="badge badge-neutral"><?= e($r['nama_klasifikasi'] ?: 'Bahan Penolong') ?></span></td>
+              <td class="text-right"><?= number_format((float)$r['jumlah'], 2, ',', '.') . ' ' . e($r['satuan']) ?></td>
+              <td class="text-right"><?= rupiah($r['harga_satuan']) ?></td>
+              <td class="text-right"><strong><?= rupiah($r['total_biaya']) ?></strong></td>
+              <td><?= e($r['keterangan']) ?></td>
+            </tr>
+          <?php endforeach; endif; ?>
+        </tbody>
+        <tfoot><tr><th colspan="6" class="text-right">Total Biaya Bahan Penolong</th><th class="text-right"><?= rupiah($totalSemua) ?></th><th></th></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<?php if (is_admin()): ?>
+<div class="modal-backdrop" id="modalTambahBP">
+  <div class="modal-box" style="max-width:740px;">
+    <div class="modal-header">
+      <h3 class="card-title">Catat Biaya Bahan Penolong Toko Emas</h3>
+      <button type="button" class="btn btn-neutral btn-sm" onclick="closeModal('modalTambahBP')">✕</button>
+    </div>
+    <div class="modal-body">
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-grid">
@@ -117,49 +159,22 @@ require __DIR__ . '/../../includes/header.php';
           </select>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-        <input type="text" name="keterangan" class="form-control" placeholder="Keterangan penggunaan bahan penolong..." style="flex:1;min-width:250px;">
-        <div style="text-align:right;">
-          <span style="font-size:12px;color:var(--ink-muted);">Total Biaya:</span>
-          <strong id="lblTotalBP" style="font-size:18px;color:var(--gold-700);margin:0 12px;">Rp 0</strong>
+      <div class="form-group">
+        <label class="form-label">Keterangan</label>
+        <input type="text" name="keterangan" class="form-control" placeholder="Keterangan penggunaan bahan penolong...">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><span style="font-size:12px;color:var(--ink-muted);">Total Biaya:</span> <strong id="lblTotalBP" style="font-size:18px;color:var(--gold-700);">Rp 0</strong></div>
+        <div>
+          <button type="button" class="btn btn-neutral" onclick="closeModal('modalTambahBP')">Batal</button>
           <button type="submit" class="btn btn-gold">Simpan &amp; Jurnal Otomatis</button>
         </div>
       </div>
     </form>
-  </div>
-</div>
-<?php endif; ?>
-
-<div class="card">
-  <div class="card-header">
-    <h2 class="card-title">Daftar Biaya Bahan Penolong</h2>
-    <span class="badge badge-gold">Total: <?= rupiah($totalSemua) ?></span>
-  </div>
-  <div class="card-body" style="padding:0;">
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>Kode</th><th>Tanggal</th><th>Nama Bahan</th><th>Klasifikasi</th><th class="text-right">Jumlah</th><th class="text-right">Harga Satuan</th><th class="text-right">Total Biaya</th><th>Keterangan</th></tr></thead>
-        <tbody>
-          <?php if (empty($rows)): ?>
-            <tr><td colspan="8" class="text-center">Belum ada biaya bahan penolong.</td></tr>
-          <?php else: foreach ($rows as $r): ?>
-            <tr>
-              <td class="font-mono"><?= e($r['kode_biaya']) ?></td>
-              <td><?= e(tgl_indo($r['tanggal'])) ?></td>
-              <td><strong><?= e($r['nama_bahan']) ?></strong></td>
-              <td><span class="badge badge-neutral"><?= e($r['nama_klasifikasi'] ?: 'Bahan Penolong') ?></span></td>
-              <td class="text-right"><?= number_format((float)$r['jumlah'], 2, ',', '.') . ' ' . e($r['satuan']) ?></td>
-              <td class="text-right"><?= rupiah($r['harga_satuan']) ?></td>
-              <td class="text-right"><strong><?= rupiah($r['total_biaya']) ?></strong></td>
-              <td><?= e($r['keterangan']) ?></td>
-            </tr>
-          <?php endforeach; endif; ?>
-        </tbody>
-        <tfoot><tr><th colspan="6" class="text-right">Total Biaya Bahan Penolong</th><th class="text-right"><?= rupiah($totalSemua) ?></th><th></th></tr></tfoot>
-      </table>
     </div>
   </div>
 </div>
+<?php endif; ?>
 <script>
 function hitungBP() {
   const j = parseFloat(document.getElementById('bpJml').value || 0);
